@@ -1,39 +1,5 @@
-
-const myItems = 'I HATE PYTHON'.split(' ');
-
-// general function just return it as a list
-function foo(items) {
-  return items.map(item => 
-    m("li", null, item)
-  )
-}
-
-let vdom = (
-  m("div", {id: "foo"},
-  m('p', null, 'A simple description of python: '),
-  m('ul', null, foo(myItems)))
-  
-)
-
-/* <div id = "foo">
-        <p> A simple description of python </p>
-        <ul> fool(myItems)
-      </div>
-  */ 
-
-//render () converts our virtual dom into an element
-let dom = render(vdom)
-
-document.body.appendChild(dom)
-
-
-let json = JSON.stringify(vdom, null, ' ');
-
-document.body.appendChild(
-  render(
-    m('pre', null, json)
-  )
-)
+/** @jsxRuntime classic */
+/** @jsx m */
 
 //magnuscript : ms
 function m(nodeName, attributes, ...args) {
@@ -43,18 +9,6 @@ function m(nodeName, attributes, ...args) {
 
     return { nodeName, attributes, children };
 }
-
-/* now we have someting like this : 
-
-{
-  nodeName: "div",
-  attributes: {
-    "id": "foo"  foo is just a placeholder
-  },
-  children: ["Hello!"]
-}
-
-*/
 
 // CONTEXT!!!
 // node can be anything(text, document, comment, element)
@@ -70,6 +24,13 @@ function render(vnode) {
     // attrs = {} if nothing in attribute
     let attrs = vnode.attributes || {};
 
+    // Event Listener
+    const isListener = attr => attr.startsWith("on");
+    Object.keys(attrs).filter(isListener).forEach(attr => {
+      const eventType = attr.toLowerCase().substring(2);
+      newElement.addEventListener(eventType, attrs[attr]);
+    })
+
     // gets the attribute key and iterate through each newNode (attrs is a object)
     Object.keys(attrs).forEach(attr => newElement.setAttribute(attr, attrs[attr]));
 
@@ -78,5 +39,53 @@ function render(vnode) {
 
     return newElement;
 }
+
+
+const myItems = 'I HATE PYTHON'.split(' ');
+
+// general function just return it as a list
+function foo(items) {
+  return items.map(item => 
+    <li>{item}</li>
+  )
+}
+
+let vdom = (
+    <div id = "foo">
+        <h1>Welcome to my site bro!</h1>
+        <ul> {foo(myItems)}</ul>
+        <button onClick = {()=> alert("It works!")}>Click Me</button>
+    </div>
+)
+
+/* <
+  */ 
+
+//render () converts our virtual dom into an element
+let dom = render(vdom)
+
+document.body.appendChild(dom)
+
+let json = JSON.stringify(vdom, null, ' ');
+
+document.body.appendChild(
+  render(
+    <pre>{json}</pre>
+  )
+)
+
+
+
+/* now we have someting like this : 
+
+{
+  nodeName: "div",
+  attributes: {
+    "id": "foo"  foo is just a placeholder
+  },
+  children: ["Hello!"] array of elements
+}
+
+*/
 
 

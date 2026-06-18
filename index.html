@@ -3,8 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>magnusscript</title>
+    <title>Magnusscript Framework</title>
+    
+    <!-- 1. Load Babel -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <script>
+        Babel.registerPreset("magnus-preset", {
+            presets: [
+                [Babel.availablePresets.react, { 
+                    runtime: "classic", // Forces Babel out of the new automatic mode
+                    pragma: "m"         // Tells Babel to use your m() function for HTML tags
+                }]
+            ]
+        });
+    </script>
 </head>
 <body>
     
