@@ -1,14 +1,34 @@
 /** @jsxRuntime classic */
 /** @jsx m */
 
-//magnuscript : ms
+//magnuscript : msx
 function m(nodeName, attributes, ...args) {
-    // turn argument into a list when argument not empty, 
-    //  else set children to empty
-    let children = args.length ? [].concat(...args) : null;
+  // turn argument into a list when argument not empty, 
+  //  else set children to empty
+  let children = args.length ? [].concat(...args) : [];
 
-    return { nodeName, attributes, children };
+  return {
+    nodeName,
+    props: { // props unpacking
+      ...(attributes || {}), // Spread existing attributes
+      children: children
+    }
+  };
 }
+
+// we should have something like this:
+/*
+{
+  nodeName: "div"
+  props: {
+    id: "foo"
+    children: [{
+      nodeName: "input"
+
+  }]
+  }
+}
+*/
 
 // CONTEXT!!!
 // node can be anything(text, document, comment, element)
@@ -156,45 +176,27 @@ const myItems = 'I HATE PYTHON'.split(' ');
 
 // general function just return it as a list
 function foo(items) {
-  return items.map(item => 
+  return items.map(item =>
     <li>{item}</li>
   )
 }
 
-let vdom = (
-    <div id = "foo">
-        <h1>Welcome to my site bro!</h1>
-        <ul> {foo(myItems)}</ul>
-        <button onClick = {()=> alert("It works!")}>Click Me</button>
-    </div>
+const vdom = (
+  <div id="foo">
+    <h1>Welcome to my site bro!</h1>
+    <ul> {foo(myItems)}</ul>
+    <button onClick={() => alert("It works!")}>Click Me</button>
+  </div>
 )
 
 /* <
-  */ 
+  */
 
 //render () converts our virtual dom into an element
 render(vdom, document.getElementById("root") || document.body)
 
 let json = JSON.stringify(vdom, null, ' ');
 
-document.body.appendChild(
-  render(
-    <pre>{json}</pre>
-  )
-)
 
-
-
-/* now we have someting like this : 
-
-{
-  nodeName: "div",
-  attributes: {
-    "id": "foo"  foo is just a placeholder
-  },
-  children: ["Hello!"] array of elements
-}
-
-*/
 
 
