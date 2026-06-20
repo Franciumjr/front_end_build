@@ -78,6 +78,13 @@ function commitWork() {
   if (!fiber) {
     return
   }
+
+  const dom = fiber.dom;
+  const domParent = fiber.parent.dom;
+  domParent.appendChild(dom);
+  commitWork(fiber.child);
+  commitWork(fiber.sibling);
+
 }
 // CONCURRENT MODE (OPTIMISSING THE RECURSIVE APPROACH)
 /* The render() function would just keep calling itself until the ancestor is reached
@@ -104,6 +111,7 @@ function render(element, container) {
 }
 
 let nextUnit = null;
+let wipRoot = null;
 
 function workLoop(deadline) {
   let shouldYield = false
@@ -124,15 +132,12 @@ function workLoop(deadline) {
 
 
 function perform(fiber) {
-  // Add DOM node
   // if the dom node doesnt exists create it
   if (!fiber.dom) fiber.dom = createDOM(fiber);
 
- 
   //Create new fiber
   const elements = fiber.props.children;
   reconcileChildren(fiber, elements)
-
 
   let index = 0
   let prevSibling = null;
