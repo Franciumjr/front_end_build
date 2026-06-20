@@ -13,33 +13,144 @@ function m(nodeName, attributes, ...args) {
 // CONTEXT!!!
 // node can be anything(text, document, comment, element)
 // element is just (<div>) all that stuff
-// vnode = virtual node that doesnt exist yet
 
-function render(vnode) {
-    // base case: if vnode is a tring, create a textnode 
-    if (typeof(vnode) === 'string') return document.createTextNode(vnode);
+// recursive approach to render each node
+function createDOM(fiber) {
+  isText = typeof fiber === "string" || typeof fiber === 'number'
 
-    let newElement = document.createElement(vnode.nodeName);
+  if (isText) {
+    return document.createTextNode(fiber);
+  }
 
-    // attrs = {} if nothing in attribute
-    let attrs = vnode.attributes || {};
+  if (fiber.nodeName === 'TEXT_ELEMENT') {
+    return document.createTextNode(fiber.props.nodeValue);
+  }
 
-    // Event Listener
-    const isListener = attr => attr.startsWith("on");
-    Object.keys(attrs).filter(isListener).forEach(attr => {
+  const domNode = document.createElement(fiber.nodeName);
+  const props = fiber.props || {};
+  const children = props.children || [];
+
+  const isListener = attr => attr.startsWith('on');
+  
+  
+  // checking through every single attribute in props if its a event Listener
+  Object.keys(props).filter(prop => prop !== 'children').forEach(attr => {
+    if (isListener(attr)) {
       const eventType = attr.toLowerCase().substring(2);
-      newElement.addEventListener(eventType, attrs[attr]);
-    })
+      domNode.addEventListener(eventType, props[attr]);
+    } else {
+      domNode.setAttribute(attr, props[attr]);
+    }
+  });
 
-    // gets the attribute key and iterate through each newNode (attrs is a object)
-    Object.keys(attrs).forEach(attr => newElement.setAttribute(attr, attrs[attr]));
-
-    
-    (vnode.children || []).forEach(child => newElement.appendChild(render(child)));
-
-    return newElement;
+  return domNode;
 }
 
+function commitRoot() {
+  // add nodes to DOM
+  commitWork(wipRoot.child);
+  currentRoot = wipRoot
+  wipRoot = null;  
+}
+
+function commitWork() {
+  // if there is no more fiber
+  if (!fiber) {
+    return
+  }
+}
+// CONCURRENT MODE (OPTIMISSING THE RECURSIVE APPROACH)
+/* The render() function would just keep calling itself until the ancestor is reached
+If the browser needs to do other stuff, it will have to wait
+until the render() function reaches its base case.
+
+
+We will implement a workLoop
+*/
+
+// render is the process where it mutates the tree
+function render(element, container) { 
+  // set nextUnit to be root of tree
+  //wipRoot = work in progress Root
+  wipRoot = {
+    dom: container,
+    props: {
+      children: [element],
+    },
+    alternate: currentRoot,
+  }
+  nextUnit = wipRoot
+  requestIdleCallback(workLoop) // set time out for rendering
+}
+
+let nextUnit = null;
+
+function workLoop(deadline) {
+  let shouldYield = false
+  // while nextUnit exists and should not pause
+  while (nextUnit && !shouldYield) {
+    nextUnit = perform(nextUnit)
+    // should pause when timeRemaining is < 1
+    shouldYield = deadline.timeRemaining() < 1
+  }
+  
+  // if no more work, commit the whole tree to DOM
+  if (!nextUnit && wipRoot) {
+    commitRoot()
+  }
+
+  nextUnit && requestIdleCallback(workLoop);
+}
+
+
+function perform(fiber) {
+  // Add DOM node
+  // if the dom node doesnt exists create it
+  if (!fiber.dom) fiber.dom = createDOM(fiber);
+
+ 
+  //Create new fiber
+  const elements = fiber.props.children;
+  reconcileChildren(fiber, elements)
+
+
+  let index = 0
+  let prevSibling = null;
+
+  while (index < elements.length) {
+    const element = elements[index]
+
+    const isText = typeof element === "string" || typeof element === "number";
+
+    const newFiber = {
+      nodeName: isText ? 'TEXT_ELEMENT' : element.nodeName,
+      props: isText
+        ? {nodeValue: element, children: []}
+        : element.props,
+      parent: fiber,
+      dom: null,
+    }
+
+    // create next work unit
+    index === 0 ? fiber.child = newFiber : prevSibling.sibling = newFiber;
+
+    prevSibling = newFiber;
+    index++;
+  }
+    if (fiber.child) return fiber.child;
+
+    let nextFiber = fiber;
+    while(nextFiber) {
+      if (nextFiber.sibling) return nextFiber.sibling;
+
+      nextFiber = nextFiber.parent
+    }
+  return null
+}
+
+function reconcileChildren(wipfiber, elements) {
+  
+}
 
 const myItems = 'I HATE PYTHON'.split(' ');
 
@@ -62,9 +173,7 @@ let vdom = (
   */ 
 
 //render () converts our virtual dom into an element
-let dom = render(vdom)
-
-document.body.appendChild(dom)
+render(vdom, document.getElementById("root") || document.body)
 
 let json = JSON.stringify(vdom, null, ' ');
 
